@@ -300,9 +300,11 @@ class MomentumApp(ctk.CTk):
         history_window.geometry("500x550")
         history_window.transient(self)
         history_window.grab_set()
+        history_window.focus_set()
+        history_window.bind("<Escape>", lambda e: history_window.destroy())
 
         scroll_frame = ctk.CTkScrollableFrame(history_window, label_text="Your Past Streaks", label_font=ctk.CTkFont(size=16, weight="bold"))
-        scroll_frame.pack(fill="both", expand=True, padx=15, pady=15)
+        scroll_frame.pack(fill="both", expand=True, padx=15, pady=(15, 5))
 
         if not history:
             ctk.CTkLabel(scroll_frame, text="No history yet. Keep going!", font=ctk.CTkFont(size=14)).pack(pady=20)
@@ -321,6 +323,9 @@ class MomentumApp(ctk.CTk):
             label_date = ctk.CTkLabel(entry_frame, text=f"Ended: {entry['date']}", font=ctk.CTkFont(size=12), text_color=COLOR_TEXT_SECONDARY)
             label_date.pack(anchor="w", padx=15, pady=(0, 10))
 
+        close_btn = ctk.CTkButton(history_window, text="Close (Esc)", command=history_window.destroy, height=40, fg_color=COLOR_FRAME, hover_color=COLOR_BG)
+        close_btn.pack(pady=(0, 15), padx=15, fill="x")
+
     def open_urge_tool(self):
         UrgeToolWindow(self)
 
@@ -333,6 +338,8 @@ class UrgeToolWindow(ctk.CTkToplevel):
         self.geometry("450x350")
         self.transient(master)
         self.grab_set()
+        self.focus_set()
+        self.bind("<Escape>", lambda e: self.close_window())
         
         self.grid_columnconfigure(0, weight=1)
         self.grid_rowconfigure(2, weight=1)
@@ -359,7 +366,7 @@ class UrgeToolWindow(ctk.CTkToplevel):
         self.guide_label = ctk.CTkLabel(self, text="", font=ctk.CTkFont(size=32, weight="bold"))
         self.guide_label.grid(row=2, column=0, pady=20, sticky="nsew")
 
-        close_button = ctk.CTkButton(self, text="I Feel Calmer", command=self.close_window, height=45, font=ctk.CTkFont(size=14, weight="bold"))
+        close_button = ctk.CTkButton(self, text="I Feel Calmer (Esc)", command=self.close_window, height=45, font=ctk.CTkFont(size=14, weight="bold"))
         close_button.grid(row=3, column=0, pady=(10, 30), padx=50, sticky="ew")
         
     def start_animation(self):
