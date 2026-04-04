@@ -1,0 +1,3 @@
+## 2025-04-03 - Added keyboard accessibility to CustomTkinter Modals
+**Learning:** CustomTkinter's `CTkToplevel` modal dialogs do not capture keyboard focus automatically, and they don't have built-in `<Escape>` key support to dismiss them. This leaves keyboard-only users trapped.
+**Action:** When creating new `CTkToplevel` windows in this app, always add `self.focus_set()` and `self.bind("<Escape>", lambda e: self.destroy())` to ensure keyboard accessibility. Also, explicitly update button texts to include `(Esc)` hints when appropriate.
