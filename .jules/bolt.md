@@ -1,0 +1,3 @@
+## 2026-04-03 - Matplotlib Artist Re-instantiation Performance
+**Learning:** In Matplotlib interactive applications (like TkAgg backends updating on a timer or mouse hover), calling methods that instantiate new artists (e.g., `ax.axvline()`, `ax.plot()`, `ax.text()`) and removing old ones via `.remove()` during high-frequency events is extremely slow and causes severe UI lagging. This is a common performance bottleneck in interactive charting.
+**Action:** Always pre-allocate interactive artists during setup and set them to `visible=False`. During events (like `motion_notify_event`), only update their data via `.set_data()`, `.set_xdata()`, `.set_text()`, `.set_position()`, and `.set_visible(True)`. This can yield a 100x performance improvement in redrawing.

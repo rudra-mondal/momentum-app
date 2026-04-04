@@ -208,6 +208,11 @@ class MomentumApp(ctk.CTk):
         for stage in self.stages_data:
             self.ax.text(stage['day'], stage['motivation'] + 0.3, stage['name'], color=COLOR_TEXT, fontsize=9, ha='center')
 
+        # Initialize hover elements once (hidden by default)
+        self.hover_line = self.ax.axvline(x=0, color=COLOR_WARNING, linestyle='--', linewidth=1.5, alpha=0.8, visible=False)
+        self.hover_dot, = self.ax.plot([], [], 'o', markersize=10, markerfacecolor=COLOR_WARNING, markeredgecolor='white', visible=False)
+        self.hover_text = self.ax.text(0, 0, "", bbox=dict(boxstyle="round,pad=0.5", fc=COLOR_BG, ec=COLOR_WARNING, alpha=0.9), color=COLOR_TEXT, fontsize=10, visible=False)
+
         self.fig.tight_layout(pad=2.5)
     
     # --- INTERACTIVE GRAPH METHODS ---
@@ -223,19 +228,22 @@ class MomentumApp(ctk.CTk):
         hover_day = event.xdata
         hover_motivation = np.interp(hover_day, days_data, motivation_data)
 
-        self.hide_hover_elements() # Clear previous hover elements
-
-        # Draw new hover line
-        self.hover_line = self.ax.axvline(x=hover_day, color=COLOR_WARNING, linestyle='--', linewidth=1.5, alpha=0.8)
+        # Update hover line
+        if self.hover_line:
+            self.hover_line.set_xdata([hover_day, hover_day])
+            self.hover_line.set_visible(True)
         
-        # Draw new hover dot
-        self.hover_dot, = self.ax.plot(hover_day, hover_motivation, 'o', markersize=10, markerfacecolor=COLOR_WARNING, markeredgecolor='white')
+        # Update hover dot
+        if self.hover_dot:
+            self.hover_dot.set_data([hover_day], [hover_motivation])
+            self.hover_dot.set_visible(True)
 
-        # Draw new hover text
-        text_content = f"Day: {hover_day:.1f}\nMotiv: {hover_motivation:.1f}/10"
-        self.hover_text = self.ax.text(hover_day + 2, hover_motivation, text_content, 
-                                       bbox=dict(boxstyle="round,pad=0.5", fc=COLOR_BG, ec=COLOR_WARNING, alpha=0.9),
-                                       color=COLOR_TEXT, fontsize=10)
+        # Update hover text
+        if self.hover_text:
+            text_content = f"Day: {hover_day:.1f}\nMotiv: {hover_motivation:.1f}/10"
+            self.hover_text.set_text(text_content)
+            self.hover_text.set_position((hover_day + 2, hover_motivation))
+            self.hover_text.set_visible(True)
 
         self.canvas.draw_idle()
 
@@ -244,14 +252,11 @@ class MomentumApp(ctk.CTk):
         self.canvas.draw_idle()
 
     def hide_hover_elements(self):
-        if self.hover_line: self.hover_line.remove(); self.hover_line = None
-        if self.hover_dot: self.hover_dot.remove(); self.hover_dot = None
-        if self.hover_text: self.hover_text.remove(); self.hover_text = None
+        if getattr(self, 'hover_line', None): self.hover_line.set_visible(False)
+        if getattr(self, 'hover_dot', None): self.hover_dot.set_visible(False)
+        if getattr(self, 'hover_text', None): self.hover_text.set_visible(False)
 
     def update_motivation_graph(self):
-        if self.user_position_marker: self.user_position_marker.remove()
-        if self.user_position_text: self.user_position_text.remove()
-
         current_seconds = self.data_manager.get_current_streak_seconds()
         current_days = current_seconds / (24 * 3600)
         
@@ -260,9 +265,20 @@ class MomentumApp(ctk.CTk):
             motivation_data = [s["motivation"] for s in self.stages_data]
             user_motivation = np.interp(current_days, days_data, motivation_data)
 
-            self.user_position_marker, = self.ax.plot(current_days, user_motivation, 'o', markersize=15, markerfacecolor=COLOR_USER_POS, markeredgecolor='white', markeredgewidth=2, zorder=10)
-            self.user_position_text = self.ax.text(current_days, user_motivation + 0.6, 'YOU', color=COLOR_USER_POS, fontsize=11, fontweight='bold', ha='center', zorder=10)
-        
+            if not self.user_position_marker:
+                self.user_position_marker, = self.ax.plot(current_days, user_motivation, 'o', markersize=15, markerfacecolor=COLOR_USER_POS, markeredgecolor='white', markeredgewidth=2, zorder=10)
+                self.user_position_text = self.ax.text(current_days, user_motivation + 0.6, 'YOU', color=COLOR_USER_POS, fontsize=11, fontweight='bold', ha='center', zorder=10)
+            else:
+                self.user_position_marker.set_data([current_days], [user_motivation])
+                self.user_position_text.set_position((current_days, user_motivation + 0.6))
+                self.user_position_marker.set_visible(True)
+                self.user_position_text.set_visible(True)
+        else:
+            if self.user_position_marker:
+                self.user_position_marker.set_visible(False)
+            if self.user_position_text:
+                self.user_position_text.set_visible(False)
+
         self.canvas.draw_idle() # Use draw_idle for smoother updates
 
     def update_timer(self):
